@@ -11,6 +11,12 @@
 #include "app_config.h"
 #include <math.h>
 
+/* T3 越界状态字接口的内部前置声明：调用点在本文件 148/169 行，定义在 221/226 行。
+ * 放在这里保证「先声明后使用」，即使所用的 servo.h 是未含声明的旧版也能编译。
+ * 与 servo.h 中的同名声明签名一致，重复声明合法。 */
+uint8_t Servo_GetLimitFlags(void);
+void    Servo_ClearLimitFlags(void);
+
 /* ---------- 内部状态 ---------- */
 static const float SRV_MIN_DEG[SERVO_COUNT] = SERVO_LIMIT_MIN_DEG;
 static const float SRV_MAX_DEG[SERVO_COUNT] = SERVO_LIMIT_MAX_DEG;
@@ -21,6 +27,11 @@ static const int8_t SRV_DIR[SERVO_COUNT] = { 1, 1, 1, 1 };
 
 /* 当前角度（度，逻辑角度，已考虑方向） */
 static float s_curDeg[SERVO_COUNT] = { 90.0f, 90.0f, 90.0f, 90.0f };
+
+/* T3「置位状态位」的载体：设备内部状态字，不是 0x10 帧的 status 字节。
+ * bit0~bit3 对应底座/肩/肘/夹爪，收到 0x20 时先清再置，
+ * 保证是「本次指令」的新鲜状态。断电不保存，不上报（与零位复现无关）。 */
+static uint8_t s_limitFlags;
 
 /* 插补运行时 */
 typedef struct {
@@ -39,6 +50,18 @@ extern TIM_HandleTypeDef SERVO_TIM_HANDLE;
 static float clampf(float v, float lo, float hi)
 {
   return (v < lo) ? lo : ((v > hi) ? hi : v);
+}
+
+/* 指令入口专用：软限位钳位 + 置位 T3 状态字（bit0~3 对应四轴）。
+ * 只在收到 0x20 / 回零的目标进入时调用；输出路径 angleToCcr/Servo_Tick
+ * 一律走纯 clampf，绝不调用本函数，以免每拍污染状态字。 */
+static float clampTarget(uint8_t idx, float deg)
+{
+  float c = clampf(deg, SRV_MIN_DEG[idx], SRV_MAX_DEG[idx]);
+  if (c != deg) {
+    s_limitFlags |= (uint8_t)(1U << idx);
+  }
+  return c;
 }
 
 /* 角度 → CCR 值。逻辑角度经方向换算后映射到脉宽。 */
@@ -122,12 +145,13 @@ void Servo_SetAngle(uint8_t idx, float deg)
 {
   if (idx >= SERVO_COUNT) return;
   s_ip.running = 0;                        /* 手动设置打断插补 */
-  s_curDeg[idx] = clampf(deg, SRV_MIN_DEG[idx], SRV_MAX_DEG[idx]);
+  s_curDeg[idx] = clampTarget(idx, deg);   /* 指令入口：钳位 + 置位状态字 */
   writeChannel(idx, angleToCcr(idx, s_curDeg[idx]));
 }
 
 void Servo_SetAll(float deg[SERVO_COUNT])
 {
+  Servo_ClearLimitFlags();                 /* 0x20 profile=0 新指令：先清本次限位状态 */
   for (uint8_t i = 0; i < SERVO_COUNT; ++i) Servo_SetAngle(i, deg[i]);
 }
 
@@ -148,12 +172,13 @@ void Servo_StartMove(const float target[SERVO_COUNT], uint32_t duration_ms)
 {
   if (duration_ms < MOVE_TIME_MIN_MS) duration_ms = MOVE_TIME_MIN_MS;
 
+  Servo_ClearLimitFlags();                 /* 0x20 新指令：先清，保证是本次指令的新鲜状态 */
   s_ip.duration_ms = duration_ms;
   s_ip.elapsed_ms = 0;
   for (uint8_t i = 0; i < SERVO_COUNT; ++i) {
     s_ip.from[i] = s_curDeg[i];
-    /* 目标先过软限位，杜绝越界 */
-    s_ip.to[i] = clampf(target[i], SRV_MIN_DEG[i], SRV_MAX_DEG[i]);
+    /* 目标先过软限位，杜绝越界；指令入口钳位同时置位 T3 状态字 */
+    s_ip.to[i] = clampTarget(i, target[i]);
   }
   s_ip.running = 1;
 }
@@ -197,4 +222,14 @@ void Servo_Stop(void)
 {
   s_ip.running = 0;
   /* 保持当前角度不动（不再推进插补） */
+}
+
+uint8_t Servo_GetLimitFlags(void)
+{
+  return s_limitFlags;
+}
+
+void Servo_ClearLimitFlags(void)
+{
+  s_limitFlags = 0U;
 }

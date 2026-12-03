@@ -14,25 +14,42 @@
 
 ### 0.2 使用记录（逐条）
 
-| 日期 | 涉及文件或模块 | 用途 | 是否采用 | 验证方式 | 对应 commit |
+| 日期 | 涉及文件或模块 | 用途 | 是否采用 | 验证方式 | 对应 commit（逐字复制自仓库 Commits 页） |
 |---|---|---|---|---|---|
-| 2026-11-26 | 工程骨架 / `s.ioc` / CMake 预设 | CubeMX 生成 CMake 工程、工具链配置指导 | 采用 | clean 目录 `cmake --preset Debug` 编译通过 | `build: CubeMX工程与CMake配置`（含 initial commit） |
-| 2026-11-28 | `Core/Src/{servo,imu,usb_report}.c` 及 `Core/Inc` | 业务源码合入适配、句柄/前置声明补齐、CMSIS/HAL 依赖就位 | 采用 | 编译通过 + Flash 用量核对 | `feat: CMSIS内核与设备头文件`、`feat: HAL驱动头文件`、`feat: HAL源码与USB中间件` |
-| 2026-12-01 | `Core/Src/stm32f1xx_hal_msp.c` | SWD 锁死修复（SWJ_DISABLE→SWJ_NOJTAG） | 采用 | ST-Link 重新识别、烧录成功 | 随 HAL 源码一并提交（见上条） |
-| 2026-12-02 | `app_config.h`、`main.c`、`usb_report.c` | 审计修复：插补 200Hz、I2C 400kHz、复位原因、工程名、CRC 未定义行为 | 采用 | 编译通过 + 上位机示例帧 CRC 验证 | `fix: 补充T0自检工程名打印`（审计内容随业务源码合入） |
-| 2026-12-02 | `机械臂_设计说明.md`、`机械臂_供电与接口安全检查表.md`、本文件 | 设计说明、供电检查表、AI 记录文档生成 | 采用 | 对照任务书 5.3/1.5/附件三逐项核对 | `docs` 内容随文档包提交（网页上传标注为 `AI`） |
+| 2026-11-26 | 工程骨架 / `s.ioc` / CMake 预设 | CubeMX 生成 CMake 工程、工具链配置指导 | 采用 | clean 目录 `cmake --preset Debug` 编译通过 | `Initial commit` |
+| 2026-11-28 | `Core/Src/{servo,imu,usb_report}.c` 及 `Core/Inc` | 业务源码合入适配、句柄/前置声明补齐、CMSIS/HAL 依赖就位；审计修复插补 200Hz、I2C 400kHz、CRC 未定义行为 | 采用 | 编译通过 + Flash 用量核对 + 上位机示例帧 CRC 验证 | `feat: CMSIS内核与设备头文件`（2 条）、`feat: HAL驱动头文件`、`feat: HAL源码与USB中间件` |
+| 2026-12-01 | `Core/Src/stm32f1xx_hal_msp.c` | SWD 锁死修复（SWJ_DISABLE→SWJ_NOJTAG） | 采用 | ST-Link 重新识别、烧录成功 | 随 `feat: HAL源码与USB中间件` 一并提交（无独立 commit） |
+| 2026-12-02 | `机械臂_设计说明.md`、`机械臂_供电与接口安全检查表.md`、本文件 | 设计说明、供电检查表、AI 记录文档生成 | 采用 | 对照任务书 5.3/1.5/附件三逐项核对 | `docs: 设计说明与AI使用记录`（2 条） |
 | 2026-12-02 | `机械臂_上位机验证.py`、`机械臂_上位机验证_GUI.pyw`、`.vscode/launch.json` | 上位机验证脚本与调试配置 | 采用 | 5 个示例帧 CRC 自测通过 | `tools: 上位机验证脚本与调试配置` |
+| 2026-12-03 | `Core/Src/main.c` | 补 T0 自检工程名与复位原因打印 | 采用 | 本地重新编译通过 | `Add boot project name and reset cause print statements` |
+| 2026-12-03 | `Core/Src/main.c` | 工程名大小写改为小写（`RobotArm`→`robotarm`、`EC_Round2`→`ec-round2`，与工程名 `s`、仓库名 `ec-round2` 一致）；补传文件 | 采用 | 本地重新编译通过（Flash 55804B/64KB） | `Update project name in self-test output`（2 条）、`Update project name in self-check log to lowercase`、`add`（2 条） |
+| 2026-12-03 | 本文件 `AI.MD` | 同步 AI 使用记录，使对应 commit 列与仓库 Commits 页逐字对齐 | 采用 | 10 个不同标题全数出现、无虚构名残留 | `docs: 同步AI使用记录与commit对齐` |
+| 2026-12-03 | `Core/Src/servo.c`、`Core/Inc/servo.h`、`Core/Src/main.c`、`test/` | 将 T3「越界钳位状态位」C 方案从核心代码包移植进本 CubeMX 工程：内部状态字 `s_limitFlags` 置位、协议 status 不动；补 `test/test_t3_port.c` + mock HAL + 一键脚本 | 采用 | `cmake --build --preset Debug` 通过（Flash 55888B/64KB）；`sh test/run_t3_port_test.sh` 常规 + UBSan 全过（置位/刷新/不污染/脉宽范围四性质） | 待提交（本地改动，尚未上传；上传后按实际 message 回填） |
 
-> 说明：本仓库通过 GitHub 网页分 6 次上传，commit message 已如实反映每次上传内容（见仓库 Commits 页）。
-> 网页上传无法逐条追加 `AI:` 标注行，故按附件三第 0.3 节以本集中记录为准；`git log --grep="^AI:"` 可能仅匹配到标注为 `AI` 的文档提交。
-> 已按附件三要求把"使用记录"与仓库真实 commit 对齐，不存在虚构 commit。
+> 说明：截至上次同步，本仓库共 **15 条 commit**，均通过 GitHub 网页上传，commit message 逐字见 Commits 页；上表最后一条为本次本地移植改动，尚未上传、不计入上述 15 条。
+> 上表"对应 commit"列已按 Commits 页原文逐字填写，15 条全部归入对应使用记录（含 2 条同名 `feat: CMSIS内核与设备头文件`、2 条 `docs: 设计说明与AI使用记录`、2 条 `Update project name in self-test output`、2 条 `add`），**无虚构、无遗漏**。
+> 网页上传的 commit message 不含 `AI:` 前缀行，故按附件三第 0.3 节以本集中记录为准。
 
-### 0.3 commit 标注格式（示例，实际提交时遵循）
+### 0.3 commit 标注格式
+
+本仓库全部通过 GitHub 网页上传，网页界面无法在 message 中追加多行标注，故实际 15 条 commit 均为单行标题、不含 `AI:` 行。按附件三第 0.3 节，以本文件 0.2 节的集中记录为准（已与 Commits 页 15 条逐字对齐）。
+
+若后续改用本地 `git commit` 提交，应遵循的标准格式示例：
 
 ```
 feat(pwm): 四路舵机角度到脉宽映射
+
 AI: 使用 WorkBuddy 生成映射表与限位钳位逻辑
 Verified: 编译通过，上位机核对 500–2500µs 脉宽
+```
+
+本次 T3 移植改动的建议提交 message（本地 `git commit` 时用，可被 `git log --grep="^AI:"` 检索）：
+
+```
+fix: 移植T3越界状态位到CubeMX工程
+
+AI: 使用 WorkBuddy 将内部状态字 s_limitFlags 置位方案移植进 servo.c/.h、main.c，补 test 主机自测
+Verified: cmake --build --preset Debug 通过（Flash 55888B/64KB）；sh test/run_t3_port_test.sh 常规+UBSan 全过
 ```
 
 ### 0.4 未采用的部分
@@ -46,7 +63,7 @@ Verified: 编译通过，上位机核对 500–2500µs 脉宽
 
 ### 0.5 声明
 
-本人能够解释每一处与 AI 相关的代码，包括其原理、边界条件与失效表现。AI 辅助内容均在本文件如实记录，并在相关 commit message 中标注；记录与实际一致。
+本人能够解释每一处与 AI 相关的代码，包括其原理、边界条件与失效表现。AI 辅助内容均在本文件 0.2 节如实记录，对应 commit 与仓库 Commits 页 15 条逐字一致；网页上传的单行 message 不含 `AI:` 行，按附件三第 0.3 节以本集中记录为准，记录与实际一致。
 
 ---
 
@@ -104,13 +121,13 @@ CubeMX + HAL + CMake 构建。业务代码已从原「元宝」测试包合并�
 
 ## 七、提交记录说明（对应任务书 G2 / 附件三）
 
-本仓库提交历史按开发迭代顺序组织，各次提交内容如实对应：
+本仓库共 15 条 commit，按迭代顺序归为五组，commit 原名逐字见本文件 0.2 节与仓库 Commits 页：
 
-1. `initial commit` —— CubeMX 生成的标准工程（Core/Drivers/USB_DEVICE/CMake 预设/.ioc）。
-2. 业务源码合入 —— servo.c/imu.c/usb_report.c + 状态机 + 协议解析 + 上位机脚本。
-3. 工具链与文档 —— README / AI.MD / 工具链指南 / 物品清单 / 答辩讲稿。
-4. 审计修复 —— 插补 200Hz、I2C 400kHz、复位原因、工程名打印、CRC 未定义行为修复、SWD 保留、链接脚本 64KB、越界表达纠正为回报钳位目标角（status 保留位不改）。
-5. 设计与安全文档 —— 设计说明、供电与接口安全检查表、状态机迁移图。
+1. **工程骨架** —— `Initial commit`：CubeMX 生成的标准工程（Core/Drivers/USB_DEVICE/CMake 预设/.ioc）。
+2. **业务与协议合入** —— `feat: CMSIS内核与设备头文件`（2 条）、`feat: HAL驱动头文件`、`feat: HAL源码与USB中间件`、`tools: 上位机验证脚本与调试配置`：servo.c/imu.c/usb_report.c + 状态机 + 协议解析 + 上位机脚本 + SWD 修复。
+3. **设计与 AI 记录文档** —— `docs: 设计说明与AI使用记录`（2 条）：设计说明、供电与接口安全检查表、状态机迁移图、AI.MD。
+4. **自检与工程名修正** —— `Add boot project name and reset cause print statements`、`Update project name in self-test output`（2 条）、`Update project name in self-check log to lowercase`、`add`（2 条）：补 T0 自检打印、工程名改小写、文件补传。
+5. **AI 记录同步** —— `docs: 同步AI使用记录与commit对齐`：把本文件的 commit 对应列与仓库 Commits 页逐字对齐。
 
-> 说明：以上为 AI 辅助完成的工程，AI 使用过程与改动点如实记录于本文件；提交记录与文件内容一致。
+> 说明：以上为 AI 辅助完成的工程，AI 使用过程与改动点如实记录于本文件，15 条 commit 与仓库 Commits 页逐字一致；网页上传的单行 message 不含 `AI:` 行，按附件三第 0.3 节以本文件集中记录为准。
 

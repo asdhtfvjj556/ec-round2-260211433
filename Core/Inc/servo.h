@@ -48,4 +48,12 @@ void Servo_GoHome(void);
 /* 紧急停止：立刻停在当前角度，取消插补 */
 void Servo_Stop(void);
 
+/* ---- T3 越界状态位（设备内部状态字，不是 0x10 帧的 status 字节）----
+ * bit0~bit3 = 底座/肩/肘/夹爪：本次 0x20 指令是否发生软限位钳位。
+ * 收到新指令时由 Servo_SetAll / Servo_StartMove 先清再置，保证是「本次指令」的新鲜状态。
+ * 输出路径（angleToCcr / Servo_Tick）只夹不置，绝不污染本状态字。
+ * 协议 status 保持 bit0~5、bit6~7 恒 0（附件一 4.1），本状态字不进 0x10 帧。 */
+uint8_t Servo_GetLimitFlags(void);
+void    Servo_ClearLimitFlags(void);
+
 #endif /* __SERVO_H__ */

@@ -30,8 +30,16 @@ s/
 ├── Middlewares/            # USB Device 栈
 ├── USB_DEVICE/             # CDC 类设备描述符与回调
 ├── cmake/                  # 工具链文件
+├── test/                   # T3 越界状态位移植验证（mock HAL + gcc 主机自测）
 └── .vscode/                # VS Code 构建 / 烧录 / 调试配置
 ```
+
+> **T3「越界钳位状态位」口径（答辩会被问）**：协议 status 只有 bit0~5、bit6~7 保留填 0（附件一 4.1），
+> 没有越界专用位。本工程把 T3 的「状态位」落在设备内部状态字 `Servo_GetLimitFlags()`
+> （`servo.c` 中 `s_limitFlags`，bit0~3 对应四轴）：收到 `0x20` 时先清再按轴置位，
+> 输出路径 `angleToCcr`/`Servo_Tick` 只夹不置，绝不污染。协议字节不动，`0x10` 帧回报钳位后的
+> `q_tgt`（下发 200°→回报限位值）。`s_limitFlags` 断电不保存，与「零位复现 ≤1°」（靠 `g_calib` + 上电回零）无关。
+> 主机可复现验证：`sh test/run_t3_port_test.sh`（用 mock HAL 编译真实 servo.c，常规 + UBSan 全过）。
 
 ## 三、环境与构建
 

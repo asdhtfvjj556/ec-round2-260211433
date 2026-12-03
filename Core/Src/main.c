@@ -91,7 +91,7 @@ static void enterFault(uint8_t code)
 static void selfTest(void)
 {
   printf("\r\n===== CVIR Round2 Self-Test =====\r\n");
-  printf("[BOOT] Project=RobotArm (ec-round2-260211433)\r\n"); /* T0：工程名 */
+  printf("[BOOT] Project=robotarm (ec-round2)\r\n");   /* T0：工程名（小写，与工程名 s / 仓库名 ec-round2 一致） */
   printf("[BOOT] MCU=STM32F103C8T6, CLK=72MHz\r\n");
 
   /* T0：上电打印复位原因，便于核查复位源（引脚/软件/看门狗/掉电） */
@@ -150,6 +150,10 @@ static uint8_t buildStatus(void)
   if (Servo_IsMoving())            st |= ST_MOVING;    /* bit3 运动 */
   if (!IMU_IsHealthy())            st |= ST_I2C_FAIL;  /* bit4 I2C 失效 */
   if (USB_Report_IsCmdTimeout())   st |= ST_CMD_TIMEOUT;/* bit5 指令超时 */
+  /* bit6~bit7 保留填 0（附件一 4.1）：T3 越界钳位「状态位」不占协议保留位，
+     而是落在设备内部状态字 Servo_GetLimitFlags()（bit0~3=四轴，本次指令是否钳位）。
+     钳位结果对上位机可见：q_tgt 回报钳位后的目标角（下发 200°→回报限位值）；
+     调试可用 Servo_GetLimitFlags() 取证，但绝不写入 0x10 帧的 status。 */
   return st;
 }
 
