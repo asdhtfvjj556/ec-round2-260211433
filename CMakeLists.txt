@@ -32,6 +32,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 project(${CMAKE_PROJECT_NAME})
 message("Build type: " ${CMAKE_BUILD_TYPE})
 
+# 任务书 2.2：Release 配置 -O2、Debug 可用 -Og。
+# 工具链文件 gcc-arm-none-eabi.cmake 由 CubeMX 生成、不得手改（其默认 Release 为 -Os），
+# 故在顶层 CMakeLists（CubeMX 明示 "User is free to modify"）覆盖 Release 优化级别。
+# 不改工具链文件本身，只覆盖缓存变量，满足任务书 -O2 要求。
+set(CMAKE_C_FLAGS_RELEASE "-O2 -g0")
+
 # Enable CMake support for ASM and C languages
 enable_language(C ASM)
 
