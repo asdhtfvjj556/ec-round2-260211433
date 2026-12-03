@@ -88,7 +88,7 @@ CubeMX + HAL + CMake 构建。业务代码已从原「元宝」测试包合并�
 | 插补节拍 | `INTERP_PERIOD_MS = 5`（200Hz） | 曾为 10ms，审计后改 5ms |
 | I2C 速率 | `ClockSpeed = 400000` | 曾为 100kHz，审计后改 400kHz（快速模式） |
 | 复位原因 | 自检时打印 RCC 复位标志并清除 | T0 项，便于核查复位源 |
-| 工程名 | 自检打印 `Project=RobotArm` | T0 要求工程名/时钟/复位三项 |
+| 工程名 | 自检打印 `Project=robotarm` | T0 要求工程名/时钟/复位三项 |
 | 越界状态位 | 钳位时置 status bit6（ST_OOR_CLAMP） | T3 要求越界时置位状态位 |
 | 链接脚本 | 64KB | 匹配 C8T6，勿用 128KB |
 | SWD | `SWJ_NOJTAG` | 勿改回 `SWJ_DISABLE` |
