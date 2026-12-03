@@ -91,6 +91,7 @@ static void enterFault(uint8_t code)
 static void selfTest(void)
 {
   printf("\r\n===== CVIR Round2 Self-Test =====\r\n");
+  printf("[BOOT] Project=RobotArm (EC_Round2)\r\n"); /* T0：工程名 */
   printf("[BOOT] MCU=STM32F103C8T6, CLK=72MHz\r\n");
 
   /* T0：上电打印复位原因，便于核查复位源（引脚/软件/看门狗/掉电） */
