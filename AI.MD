@@ -16,15 +16,16 @@
 
 | 日期 | 涉及文件或模块 | 用途 | 是否采用 | 验证方式 | 对应 commit |
 |---|---|---|---|---|---|
-| 2026-11-26 | 整个工程骨架 | CubeMX 生成 CMake 工程、工具链配置指导 | 采用 | clean 目录 `cmake --preset Debug` 编译通过 | initial commit |
-| 2026-11-28 | `Core/Src/{servo,imu,usb_report}.c` | 业务源码合入适配、句柄/前置声明补齐 | 采用 | 编译通过 + Flash 用量核对 | feat: merge arm sources |
-| 2026-12-01 | `Core/Src/stm32f1xx_hal_msp.c` | SWD 锁死修复（SWJ_DISABLE→SWJ_NOJTAG） | 采用 | ST-Link 重新识别、烧录成功 | fix: keep SWD |
-| 2026-12-02 | `app_config.h`、`main.c`、`servo.c` | 审计修复：插补 200Hz、I2C 400kHz、复位原因、工程名、越界状态位 | 采用 | 编译零业务警告 + 上位机示例帧验证 | fix: audit items |
-| 2026-12-02 | `usb_report.c` | CRC 未定义行为修复（`idx++` 表达式拆分） | 采用 | `-Wsequence-point` 警告消除 | fix: audit items |
-| 2026-12-02 | `机械臂_设计说明.md` 等 | 设计说明、供电检查表、AI 记录文档生成 | 采用 | 对照任务书 5.3/1.5/附件三逐项核对 | docs: design & safety |
+| 2026-11-26 | 工程骨架 / `s.ioc` / CMake 预设 | CubeMX 生成 CMake 工程、工具链配置指导 | 采用 | clean 目录 `cmake --preset Debug` 编译通过 | `build: CubeMX工程与CMake配置`（含 initial commit） |
+| 2026-11-28 | `Core/Src/{servo,imu,usb_report}.c` 及 `Core/Inc` | 业务源码合入适配、句柄/前置声明补齐、CMSIS/HAL 依赖就位 | 采用 | 编译通过 + Flash 用量核对 | `feat: CMSIS内核与设备头文件`、`feat: HAL驱动头文件`、`feat: HAL源码与USB中间件` |
+| 2026-12-01 | `Core/Src/stm32f1xx_hal_msp.c` | SWD 锁死修复（SWJ_DISABLE→SWJ_NOJTAG） | 采用 | ST-Link 重新识别、烧录成功 | 随 HAL 源码一并提交（见上条） |
+| 2026-12-02 | `app_config.h`、`main.c`、`usb_report.c` | 审计修复：插补 200Hz、I2C 400kHz、复位原因、工程名、CRC 未定义行为 | 采用 | 编译通过 + 上位机示例帧 CRC 验证 | `fix: 补充T0自检工程名打印`（审计内容随业务源码合入） |
+| 2026-12-02 | `机械臂_设计说明.md`、`机械臂_供电与接口安全检查表.md`、本文件 | 设计说明、供电检查表、AI 记录文档生成 | 采用 | 对照任务书 5.3/1.5/附件三逐项核对 | `docs` 内容随文档包提交（网页上传标注为 `AI`） |
+| 2026-12-02 | `机械臂_上位机验证.py`、`机械臂_上位机验证_GUI.pyw`、`.vscode/launch.json` | 上位机验证脚本与调试配置 | 采用 | 5 个示例帧 CRC 自测通过 | `tools: 上位机验证脚本与调试配置` |
 
-> 说明：commit 短哈希在实际提交后由 `git log` 获得；网页版上传时以 commit message 为对应标识。
-> AI 相关 commit 的 message 末尾均按附件三格式带 `AI:` 与 `Verified:` 标注（见第 0.3 节示例）。
+> 说明：本仓库通过 GitHub 网页分 6 次上传，commit message 已如实反映每次上传内容（见仓库 Commits 页）。
+> 网页上传无法逐条追加 `AI:` 标注行，故按附件三第 0.3 节以本集中记录为准；`git log --grep="^AI:"` 可能仅匹配到标注为 `AI` 的文档提交。
+> 已按附件三要求把"使用记录"与仓库真实 commit 对齐，不存在虚构 commit。
 
 ### 0.3 commit 标注格式（示例，实际提交时遵循）
 
@@ -77,7 +78,7 @@ CubeMX + HAL + CMake 构建。业务代码已从原「元宝」测试包合并�
 - CRC8：poly 0x07、初值 0x00、不反射、不异或，覆盖第 0 字节到 payload 末字节。
 - 上行状态帧 `0x10`（19B 载荷）：实际角×4 + 目标角×4 + pitch(int16) + status(uint8)；角度单位 0.1°。
 - 下行：`0x20` 目标角、`0x21` 模式、`0x22` 急停、`0x23` 心跳、`0x24` 版本。
-- status 位：bit0 手动/自动、bit1 回零、bit2 故障、bit3 运动、bit4 I2C 失效、bit5 指令超时、bit6 角度越界钳位。
+- status 位：bit0 手动/自动、bit1 回零、bit2 故障、bit3 运动、bit4 I2C 失效、bit5 指令超时；bit6~bit7 协议保留填 0。越界钳位通过回报钳位后的目标角（q_tgt）体现，不占用保留位。
 - **已知任务书笔误**：切自动示例帧载荷写 02，但正文 4.3 规定 0手动/1自动/2回零/3清故障，
   故正确切自动帧为 `A5 21 01 01 8B`。示例帧仅用于验 CRC，实现按正文。
 
@@ -88,15 +89,15 @@ CubeMX + HAL + CMake 构建。业务代码已从原「元宝」测试包合并�
 | 插补节拍 | `INTERP_PERIOD_MS = 5`（200Hz） | 曾为 10ms，审计后改 5ms |
 | I2C 速率 | `ClockSpeed = 400000` | 曾为 100kHz，审计后改 400kHz（快速模式） |
 | 复位原因 | 自检时打印 RCC 复位标志并清除 | T0 项，便于核查复位源 |
-| 工程名 | 自检打印 `Project=robotarm` | T0 要求工程名/时钟/复位三项 |
-| 越界状态位 | 钳位时置 status bit6（ST_OOR_CLAMP） | T3 要求越界时置位状态位 |
+| 工程名 | 自检打印 `Project=RobotArm` | T0 要求工程名/时钟/复位三项 |
+| 越界表达 | 钳位后回报限位值到 q_tgt，status bit6~bit7 保持 0 | 附件一 4.1 规定 bit6~7 保留填 0，曾误用 bit6 已纠正 |
 | 链接脚本 | 64KB | 匹配 C8T6，勿用 128KB |
 | SWD | `SWJ_NOJTAG` | 勿改回 `SWJ_DISABLE` |
 | CRC 计算 | `frame[idx]=crc8(...); idx++` 两步 | 原 `frame[idx++]=crc8(frame,idx)` 有未定义行为警告 |
 
 ## 六、验证手段
 
-- 编译：`cmake --build --preset Debug`，产物 `build/Debug/s.elf`；当前零警告，Flash 55.9KB/64KB。
+- 编译：`cmake --build --preset Debug`，产物 `build/Debug/s.elf`；业务代码零警告（ST 官方 USB 库有 4 个 unused-parameter 警告，属第三方代码，任务书 2.4 禁止手改），Flash 约 55.7KB/64KB。
 - 烧录：VS Code F5（ST-Link GDB）或 STM32CubeProgrammer；救砖用 BOOT0 拉高擦除。
 - 协议：根目录 `机械臂_上位机验证.py` 含 5 个示例帧自检；`机械臂_上位机验证_GUI.pyw` 为图形界面版。
 - 答辩要点见 `机械臂_答辩讲稿与挑刺清单.md`；设计说明见 `机械臂_设计说明.md`；供电检查表见 `机械臂_供电与接口安全检查表.md`。
@@ -108,7 +109,7 @@ CubeMX + HAL + CMake 构建。业务代码已从原「元宝」测试包合并�
 1. `initial commit` —— CubeMX 生成的标准工程（Core/Drivers/USB_DEVICE/CMake 预设/.ioc）。
 2. 业务源码合入 —— servo.c/imu.c/usb_report.c + 状态机 + 协议解析 + 上位机脚本。
 3. 工具链与文档 —— README / AI.MD / 工具链指南 / 物品清单 / 答辩讲稿。
-4. 审计修复 —— 插补 200Hz、I2C 400kHz、复位原因、工程名打印、越界状态位、CRC 未定义行为修复、SWD 保留、链接脚本 64KB。
+4. 审计修复 —— 插补 200Hz、I2C 400kHz、复位原因、工程名打印、CRC 未定义行为修复、SWD 保留、链接脚本 64KB、越界表达纠正为回报钳位目标角（status 保留位不改）。
 5. 设计与安全文档 —— 设计说明、供电与接口安全检查表、状态机迁移图。
 
 > 说明：以上为 AI 辅助完成的工程，AI 使用过程与改动点如实记录于本文件；提交记录与文件内容一致。
